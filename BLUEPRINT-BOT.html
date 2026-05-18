@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blueprint Bot · Athena · GAM Odontología</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Source+Serif+4:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
@@ -283,6 +284,19 @@
     .tester-note::placeholder { color: rgba(255,255,255,0.3); }
         .progress-ring { transform: rotate(-90deg); }
     .progress-ring circle { transition: stroke-dashoffset 0.3s ease; }
+
+    /* Sync badge — estado de conexion Supabase */
+    .sync-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; transition: all 0.25s ease; }
+    .sync-status.sync-syncing { background: rgba(139,92,246,0.12); color: #C4B5FD; border: 1px solid rgba(139,92,246,0.3); }
+    .sync-status.sync-online  { background: rgba(74,222,128,0.10); color: #86EFAC; border: 1px solid rgba(74,222,128,0.28); }
+    .sync-status.sync-offline { background: rgba(251,191,36,0.10); color: #FDE68A; border: 1px solid rgba(251,191,36,0.30); }
+    .sync-status.sync-error   { background: rgba(248,113,113,0.10); color: #FCA5A5; border: 1px solid rgba(248,113,113,0.30); }
+    .sync-status .sync-dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; }
+    .sync-syncing .sync-dot { background: #8B5CF6; animation: syncPulse 1.2s ease-in-out infinite; }
+    .sync-online  .sync-dot { background: #4ADE80; }
+    .sync-offline .sync-dot { background: #FBBF24; }
+    .sync-error   .sync-dot { background: #F87171; }
+    @keyframes syncPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
   </style>
 </head>
 <body class="bg-[#26262a] text-white antialiased grain min-h-screen relative">
@@ -2406,7 +2420,7 @@ Variables:
     <section id="tests" class="mb-24 scroll-mt-12">
       <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-white mb-3">11 · Casos de prueba</p>
       <h2 class="text-3xl md:text-4xl font-semibold tracking-tight mb-3">Test plan · Bot Athena</h2>
-      <p class="serif-italic text-white mb-8 max-w-3xl">21 casos para validar Athena antes de go-live. Checkboxes y pasa/falla persisten en <code>localStorage</code> del navegador — podés cerrar el browser y volver al día siguiente sin perder progreso. Patrón replicable adaptado de <code>propiedades-ecuador/CASOS-PRUEBA-BOTS.html</code>.</p>
+      <p class="serif-italic text-white mb-8 max-w-3xl">21 casos para validar Athena antes de go-live. Progreso sincronizado en vivo entre todos los testers vía Supabase — vos y Flor ven los mismos checkboxes, pasa/falla y notas al instante. <code>localStorage</code> queda como cache offline. Patrón replicable adaptado de <code>propiedades-ecuador/CASOS-PRUEBA-BOTS.html</code>.</p>
 
       <!-- Progress + Filters -->
       <div class="rounded-3xl border border-white/[0.06] bg-zinc-950/40 p-6 mb-10">
@@ -2421,7 +2435,8 @@ Variables:
               <p class="text-2xl font-semibold text-white"><span id="progressNum">0/21</span></p>
             </div>
           </div>
-          <div class="flex gap-2 flex-wrap">
+          <div class="flex gap-2 flex-wrap items-center">
+            <span id="syncStatus" class="sync-status sync-syncing"><span class="sync-dot"></span><span id="syncStatusText">Conectando…</span></span>
             <button onclick="resetAllTests()" class="btn btn-reset">Reset todo</button>
             <button onclick="exportTestResults()" class="btn btn-primary">⤓ Export JSON</button>
           </div>
@@ -3253,13 +3268,135 @@ Variables:
     wrap.appendChild(btn);
   });
 
-  // === SECCIÓN 11 · Test plan interactivo (localStorage + status + filters + progress + export) ===
+  // === SECCIÓN 11 · Test plan interactivo (Supabase sync + localStorage cache + filters + progress + export) ===
   const TEST_STORAGE_KEY = 'gam-test-bot-v1';
+  const TESTER_STORAGE_KEY = 'al-tester-name';
   const TOTAL_TEST_CASES = 21;
+  const PLAN_KEY = 'gam-odontologia-athena';
+  const SUPABASE_URL = 'https://clvsnjcbdxlwsuivanvl.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_WTKGm9nhW-YYqXlUfQFWdg_0LTRPRCi';
+
   let testState = JSON.parse(localStorage.getItem(TEST_STORAGE_KEY) || '{"checks":{},"cases":{},"notes":{}}');
   if (!testState.notes) testState.notes = {};
+  if (!testState.checks) testState.checks = {};
+  if (!testState.cases) testState.cases = {};
 
-  function saveTestState() { localStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(testState)); }
+  // Identidad del tester (se pregunta solo la primera vez por dispositivo)
+  let testerName = localStorage.getItem(TESTER_STORAGE_KEY) || '';
+  if (!testerName) {
+    const ans = prompt('¿Quién sos? (ej: Andrés, Flor, Bastián)\nSe guarda solo en tu navegador para identificar quién marcó qué.');
+    testerName = (ans || 'anónimo').trim().slice(0, 40) || 'anónimo';
+    localStorage.setItem(TESTER_STORAGE_KEY, testerName);
+  }
+
+  // === Supabase client (UMD global) ===
+  const sb = (window.supabase && window.supabase.createClient)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 5 } } })
+    : null;
+
+  function setSyncStatus(state, text) {
+    const wrap = document.getElementById('syncStatus');
+    const txt = document.getElementById('syncStatusText');
+    if (!wrap || !txt) return;
+    wrap.className = 'sync-status sync-' + state;
+    txt.textContent = text;
+  }
+
+  function timeAgo(iso) {
+    if (!iso) return '';
+    const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 60) return `hace ${s}s`;
+    if (s < 3600) return `hace ${Math.floor(s/60)}m`;
+    if (s < 86400) return `hace ${Math.floor(s/3600)}h`;
+    return `hace ${Math.floor(s/86400)}d`;
+  }
+
+  let lastRemoteMeta = { by: '', at: '' };
+  let suppressPush = false;          // cuando recibimos un update remoto, no hacer push otra vez
+  let pushTimer = null;
+
+  function saveTestState({ pushRemote = true } = {}) {
+    localStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(testState));
+    if (pushRemote && sb && !suppressPush) schedulePush();
+  }
+
+  function schedulePush() {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushState, 350);
+  }
+
+  async function pushState() {
+    if (!sb) return;
+    setSyncStatus('syncing', 'Guardando…');
+    const { error } = await sb
+      .from('test_plan_state')
+      .upsert({ plan_key: PLAN_KEY, state: testState, updated_by: testerName }, { onConflict: 'plan_key' });
+    if (error) {
+      console.warn('[sync] push failed:', error);
+      setSyncStatus('error', 'Error al guardar · cache local OK');
+      return;
+    }
+    lastRemoteMeta = { by: testerName, at: new Date().toISOString() };
+    setSyncStatus('online', `Guardado · ${testerName}`);
+  }
+
+  async function pullState() {
+    if (!sb) { setSyncStatus('offline', 'Sin sync · usá Export JSON'); return; }
+    setSyncStatus('syncing', 'Conectando…');
+    const { data, error } = await sb
+      .from('test_plan_state')
+      .select('state, updated_at, updated_by')
+      .eq('plan_key', PLAN_KEY)
+      .maybeSingle();
+    if (error) {
+      console.warn('[sync] pull failed:', error);
+      setSyncStatus('offline', 'Modo offline · cache local');
+      return;
+    }
+    if (data && data.state) {
+      testState = {
+        checks: data.state.checks || {},
+        cases: data.state.cases || {},
+        notes: data.state.notes || {}
+      };
+      lastRemoteMeta = { by: data.updated_by || '', at: data.updated_at || '' };
+      localStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(testState));
+      applyAllToUI();
+      setSyncStatus('online', `Sincronizado · ${data.updated_by || 'remoto'} ${timeAgo(data.updated_at)}`);
+    } else {
+      // Primera carga: seed con el estado local actual
+      await pushState();
+    }
+  }
+
+  function subscribeRealtime() {
+    if (!sb) return;
+    sb.channel(`tps-${PLAN_KEY}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'test_plan_state',
+        filter: `plan_key=eq.${PLAN_KEY}`,
+      }, (payload) => {
+        const row = payload.new || payload.old;
+        if (!row || !row.state) return;
+        // Si el cambio lo hicimos nosotros mismos en este mismo segundo, ignorar
+        if (row.updated_by === testerName && lastRemoteMeta.at &&
+            Math.abs(new Date(row.updated_at) - new Date(lastRemoteMeta.at)) < 1500) return;
+        suppressPush = true;
+        testState = {
+          checks: row.state.checks || {},
+          cases: row.state.cases || {},
+          notes: row.state.notes || {}
+        };
+        localStorage.setItem(TEST_STORAGE_KEY, JSON.stringify(testState));
+        applyAllToUI();
+        lastRemoteMeta = { by: row.updated_by || '', at: row.updated_at || '' };
+        setSyncStatus('online', `Actualizado por ${row.updated_by || 'remoto'} ${timeAgo(row.updated_at)}`);
+        setTimeout(() => { suppressPush = false; }, 50);
+      })
+      .subscribe();
+  }
 
   function markCase(caseId, status) {
     testState.cases[caseId] = status;
@@ -3281,6 +3418,17 @@ Variables:
 
   function applyAllTestStatuses() {
     for (let i = 1; i <= TOTAL_TEST_CASES; i++) applyCaseStatus(String(i));
+  }
+
+  function applyAllToUI() {
+    document.querySelectorAll('input[type="checkbox"][data-key]').forEach(cb => {
+      cb.checked = !!testState.checks[cb.dataset.key];
+    });
+    document.querySelectorAll('textarea[data-note]').forEach(ta => {
+      ta.value = testState.notes[ta.dataset.note] || '';
+    });
+    applyAllTestStatuses();
+    updateTestProgress();
   }
 
   function bindTestCheckboxes() {
@@ -3329,13 +3477,13 @@ Variables:
   }
 
   function resetAllTests() {
-    if (!confirm('¿Borrar TODOS los tests y empezar de cero? Esta acción no se puede deshacer.')) return;
-    localStorage.removeItem(TEST_STORAGE_KEY);
+    if (!confirm('¿Borrar TODOS los tests y empezar de cero?\nSe sincroniza con todos los testers (Andrés, Flor, etc.). El estado anterior queda en el history de Supabase por si hay que restaurarlo.')) return;
     testState = { checks: {}, cases: {}, notes: {} };
     document.querySelectorAll('input[type="checkbox"][data-key]').forEach(cb => cb.checked = false);
     document.querySelectorAll('textarea[data-note]').forEach(ta => ta.value = '');
     applyAllTestStatuses();
     updateTestProgress();
+    saveTestState();
   }
 
   function exportTestResults() {
@@ -3346,6 +3494,8 @@ Variables:
     const result = {
       cliente: 'GAM Odontología',
       bot: 'Athena',
+      plan_key: PLAN_KEY,
+      exported_by: testerName,
       timestamp: new Date().toISOString(),
       summary: { total: TOTAL_TEST_CASES, passed, failed, pending },
       cases: testState.cases,
@@ -3372,10 +3522,19 @@ Variables:
     });
   }
 
+  // Bootstrap
   bindTestCheckboxes();
   bindTesterNotes();
   applyAllTestStatuses();
   updateTestProgress();
+  pullState().then(subscribeRealtime);
+
+  // Refresca el "hace Xs" cada 30s sin tocar el estado
+  setInterval(() => {
+    if (lastRemoteMeta.at && document.getElementById('syncStatus')?.classList.contains('sync-online')) {
+      setSyncStatus('online', `Sincronizado · ${lastRemoteMeta.by || 'remoto'} ${timeAgo(lastRemoteMeta.at)}`);
+    }
+  }, 30000);
 </script>
 
 </body>

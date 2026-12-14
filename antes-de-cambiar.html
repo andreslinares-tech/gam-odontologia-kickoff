@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GAM · Antes de cambiar de sistema</title>
+<style>
+/* Base: deck.css canónico (SHARP CRM/CURSO 2026/presentaciones), embebido para mandar un solo archivo */
+:root{
+  --bg:#fbfbfd;--ink:#1d1d1f;--dim:#6e6e73;--hair:#e3e3e6;--accent:#f97316;--ok:#16a34a;--no:#dc2626;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent}
+#deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.slide{display:none;position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);
+  padding:0 9vw;flex-direction:column;justify-content:center;animation:in .4s cubic-bezier(.16,1,.3,1)}
+.slide.on{display:flex}
+.slide>*{zoom:var(--z,1)}
+.slide.mid{align-items:center;text-align:center;padding:0 12vw}
+
+@keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+.slide.on>*{animation:rise .9s cubic-bezier(.16,1,.3,1) both}
+.slide.on>*:nth-child(1){animation-delay:.04s}
+.slide.on>*:nth-child(2){animation-delay:.16s}
+.slide.on>*:nth-child(3){animation-delay:.28s}
+.slide.on>*:nth-child(4){animation-delay:.40s}
+.slide.on>*:nth-child(5){animation-delay:.52s}
+.slide.on>.cols,.slide.on>.steps,.slide.on>.vs{animation:none}
+.slide.on .cols>div,.slide.on .steps>li,.slide.on .vs>div{animation:rise .9s cubic-bezier(.16,1,.3,1) both}
+.slide.on .cols>div:nth-child(1),.slide.on .steps>li:nth-child(1),.slide.on .vs>div:nth-child(1){animation-delay:.34s}
+.slide.on .cols>div:nth-child(2),.slide.on .steps>li:nth-child(2),.slide.on .vs>div:nth-child(2){animation-delay:.48s}
+.slide.on .cols>div:nth-child(3),.slide.on .steps>li:nth-child(3){animation-delay:.62s}
+.slide.on .cols>div:nth-child(4),.slide.on .steps>li:nth-child(4){animation-delay:.76s}
+.slide.on .steps>li:nth-child(5){animation-delay:.90s}
+.slide.on .steps>li:nth-child(6){animation-delay:1.04s}
+.slide.on>.big{animation-duration:1.1s}
+@media (prefers-reduced-motion:reduce){.slide.on>*,.slide.on .cols>div,.slide.on .steps>li,.slide.on .vs>div{animation:none}}
+
+.kicker{font-size:1.55vh;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600;margin-bottom:4vh}
+.kicker .dot{display:inline-block;width:.6vh;height:.6vh;border-radius:50%;background:var(--accent);vertical-align:middle;margin-right:.9vh;transform:translateY(-.15vh)}
+h1{font-size:8.2vh;line-height:1.02;font-weight:700;letter-spacing:-.035em}
+h2{font-size:6vh;line-height:1.06;font-weight:700;letter-spacing:-.03em}
+.lede{font-size:2.6vh;line-height:1.5;color:var(--dim);font-weight:400;max-width:46ch;margin-top:3.4vh}
+.foot{position:absolute;bottom:7vh;font-size:1.7vh;color:#a1a1a6;font-weight:400}
+.big{font-size:9.4vh;line-height:1.04;font-weight:700;letter-spacing:-.045em;max-width:16ch}
+.big span{color:var(--accent)}
+.after{font-size:2.4vh;line-height:1.5;color:var(--dim);margin-top:5vh;max-width:44ch;font-weight:400}
+
+.cols{display:grid;grid-template-columns:repeat(2,1fr);gap:4vw;margin-top:6vh}
+.cols div{border-top:1px solid var(--hair);padding-top:2.6vh}
+.cols h3{font-size:2.8vh;font-weight:600;letter-spacing:-.015em;margin-bottom:1.6vh}
+.cols p{font-size:2.1vh;line-height:1.55;color:var(--dim);font-weight:400}
+.cols em{display:block;margin-top:2vh;font-style:normal;font-size:1.8vh;color:var(--accent);font-weight:600}
+.cols .hl{border-top:2px solid var(--accent)}
+
+.steps{margin-top:5vh;max-width:60ch}
+.steps li{list-style:none;display:flex;gap:2.4vw;align-items:baseline;padding:2.1vh 0;border-top:1px solid var(--hair)}
+.steps li:last-child{border-bottom:1px solid var(--hair)}
+.steps .n{font-size:1.8vh;color:var(--accent);font-weight:600;flex:0 0 auto;width:2ch}
+.steps .t{font-size:2.7vh;line-height:1.3;font-weight:400;letter-spacing:-.015em}
+.steps .t b{font-weight:600}
+.steps .t small{display:block;font-size:1.9vh;color:var(--dim);margin-top:.5vh;letter-spacing:0}
+
+.mx{width:100%;max-width:120vh;border-collapse:collapse;margin-top:4.5vh;font-size:2.1vh}
+.mx th{text-align:left;font-size:1.5vh;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:0 1vw 1.8vh 0;border-bottom:1px solid var(--hair)}
+.mx td{padding:1.9vh 1vw 1.9vh 0;border-bottom:1px solid var(--hair);font-weight:400}
+.mx td:first-child{font-weight:500}
+.mx th.us,.mx td.us{background:rgba(249,115,22,.06)}
+.mx th.us{color:var(--accent)}
+.mx .y{color:var(--ok);font-weight:700}
+.mx .n{color:#c7c7cc;font-weight:600}
+.mx td.us,.mx th.us{padding-left:1vw}
+
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:5vw;margin-top:6vh;max-width:110vh}
+.vs>div{border-top:2px solid var(--hair);padding-top:2.8vh}
+.vs>div.ok{border-top-color:var(--ok)}
+.vs>div.bad{border-top-color:var(--no)}
+.vs h3{font-size:1.6vh;letter-spacing:.12em;text-transform:uppercase;font-weight:600;margin-bottom:2vh}
+.vs .ok h3{color:var(--ok)} .vs .bad h3{color:var(--no)}
+.vs .r{font-size:3.2vh;line-height:1.25;font-weight:600;letter-spacing:-.025em}
+.vs .r small{display:block;font-size:2vh;color:var(--dim);font-weight:400;margin-top:1.6vh;letter-spacing:0;line-height:1.5}
+
+#bar{position:fixed;left:0;bottom:0;height:2px;background:var(--accent);width:0;transition:width .7s cubic-bezier(.16,1,.3,1)}
+#num{position:fixed;right:3vw;bottom:3vh;font-size:1.5vh;color:#c7c7cc;font-weight:500;letter-spacing:.08em}
+#hint{position:fixed;top:3vh;right:3vw;font-size:1.4vh;color:#a1a1a6;font-weight:400;transition:opacity .4s}
+#hint .touch{display:none}
+@media print{#bar,#num,#hint{display:none}.slide{display:flex!important;page-break-after:always}}
+
+/* Celular (solo táctil, nunca solo por ancho — ver memoria de zoom) */
+@media (max-width:760px) and (pointer:coarse){
+  .slide{width:100vw;height:100vh;height:100dvh;padding:0 7vw}
+  .slide.mid{padding:0 8vw}
+  .kicker{font-size:2.9vw;margin-bottom:3.5vh}
+  .kicker .dot{width:1.4vw;height:1.4vw;margin-right:2vw}
+  h1{font-size:11vw} h2{font-size:8.2vw}
+  .lede{font-size:4.4vw;margin-top:3vh}
+  .big{font-size:11.5vw}
+  .after{font-size:4.3vw;margin-top:3.5vh}
+  .foot{font-size:3.2vw;bottom:9vh}
+  .cols{grid-template-columns:1fr;gap:3vh;margin-top:4vh}
+  .cols div{padding-top:1.8vh}
+  .cols h3{font-size:4.8vw;margin-bottom:1vh} .cols p{font-size:3.9vw} .cols em{font-size:3.5vw;margin-top:1.2vh}
+  .steps{margin-top:3.5vh}
+  .steps li{gap:3.5vw;padding:1.6vh 0}
+  .steps .n{font-size:3.2vw} .steps .t{font-size:4.3vw} .steps .t small{font-size:3.5vw}
+  .mx{font-size:3.4vw;margin-top:3.5vh}
+  .mx th{font-size:2.5vw;letter-spacing:.06em;padding-bottom:1.2vh}
+  .mx td{padding:1.5vh 1.5vw 1.5vh 0}
+  .vs{grid-template-columns:1fr;gap:3.5vh;margin-top:4vh}
+  .vs h3{font-size:2.9vw} .vs .r{font-size:5.2vw} .vs .r small{font-size:3.8vw}
+  #num{font-size:3vw;bottom:2.5vh;right:5vw} #hint{font-size:3vw;right:5vw}
+  #hint .key{display:none} #hint .touch{display:inline}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<section class="slide">
+  <p class="kicker"><span class="dot"></span>GAM Odontología</p>
+  <h1>Antes de cambiar<br>de sistema</h1>
+  <p class="lede">Lo importante sobre Órbita y Oclü, en dos minutos.</p>
+  <p class="foot">Diciembre 2026</p>
+</section>
+
+<section class="slide">
+  <p class="kicker"><span class="dot"></span>Lo primero</p>
+  <h2>Son dos cosas distintas</h2>
+  <div class="cols">
+    <div><h3>Sistema clínico</h3><p>Historia clínica, presupuestos, dictado por voz.</p><em>Órbita y Oclü son buenos en esto</em></div>
+    <div class="hl"><h3>Atención y turnos</h3><p>Contestar el WhatsApp, elegir profesional, dar el turno, cobrar, recordar.</p><em>Esto es lo que hace tu bot</em></div>
+  </div>
+</section>
+
+<section class="slide mid">
+  <p class="kicker"><span class="dot"></span>Lo que nadie te dice</p>
+  <p class="big">Cambiar de bot es <span>empezar de cero</span></p>
+  <p class="after">El bot de Órbita no sabe nada de GAM. Todo lo que el tuyo aprendió en estos meses hay que volver a enseñárselo, y probarlo de nuevo.</p>
+</section>
+
+<section class="slide">
+  <p class="kicker"><span class="dot"></span>Lo que tu bot ya sabe</p>
+  <h2>Meses de ajustes que ya hiciste</h2>
+  <ul class="steps">
+    <li><span class="n">01</span><span class="t">Nunca dice <b>"especialista"</b>: usa el título correcto de cada uno</span></li>
+    <li><span class="n">02</span><span class="t">Si piden <b>carillas</b>, pasa directo a Athena</span></li>
+    <li><span class="n">03</span><span class="t">Separa a los <b>colegas del curso</b> de los pacientes</span></li>
+    <li><span class="n">04</span><span class="t">Saluda con las <b>4 áreas</b> y arranca por la publicidad que vio el paciente</span></li>
+    <li><span class="n">05</span><span class="t">Conoce servicios, profesionales y el <b>tomógrafo</b></span></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="kicker"><span class="dot"></span>Lo que trae cambiar</p>
+  <h2>Los dolores de cabeza</h2>
+  <ul class="steps">
+    <li><span class="n">01</span><span class="t"><b>Reentrenar el bot</b> y corregirlo hasta que hable como GAM<small>Y mientras tanto, revisar lo que contesta</small></span></li>
+    <li><span class="n">02</span><span class="t"><b>Mudar el WhatsApp</b><small>Dos bots no pueden atender el mismo número</small></span></li>
+    <li><span class="n">03</span><span class="t"><b>Dos agendas</b> y turnos pisados con Athena<small>Órbita no muestra conexión con Google Calendar</small></span></li>
+    <li><span class="n">04</span><span class="t"><b>Volver a cobrar a mano</b><small>Pedir comprobante, pasar el alias y liberar turnos impagos: no lo muestran en su web</small></span></li>
+    <li><span class="n">05</span><span class="t"><b>Pagar por adelantado</b> para tener buen precio<small>Y si te das de baja antes, no devuelven lo pagado</small></span></li>
+  </ul>
+</section>
+
+<section class="slide mid">
+  <p class="kicker"><span class="dot"></span>Y el momento</p>
+  <p class="big">Enero es cuando <span>más lo necesitás</span></p>
+  <p class="after">Athena no está y el bot atiende solo. No es el mes para estrenar un bot nuevo y aprenderlo sobre la marcha.</p>
+</section>
+
+<section class="slide">
+  <p class="kicker"><span class="dot"></span>Lo que pediste</p>
+  <h2>Quién lo hace</h2>
+  <table class="mx">
+    <tr><th></th><th class="us">Tu bot + agenda</th><th>Órbita</th><th>Oclü</th></tr>
+    <tr><td>Da el turno en el chat</td><td class="us y">Sí</td><td class="y">Sí</td><td class="n">No</td></tr>
+    <tr><td>Pide comprobante y pasa el alias</td><td class="us y">Sí</td><td class="n">No figura</td><td class="n">No figura</td></tr>
+    <tr><td>Libera el turno si no pagan</td><td class="us y">Sí</td><td class="n">No figura</td><td class="n">No figura</td></tr>
+    <tr><td>Google Calendar con Athena</td><td class="us y">Sí</td><td class="n">No figura</td><td class="n">No</td></tr>
+    <tr><td>Ya conoce GAM</td><td class="us y">Sí</td><td class="n">No</td><td class="n">No</td></tr>
+    <tr><td>Historia clínica y presupuestos</td><td class="us n">No</td><td class="y">Sí</td><td class="y">Sí</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <p class="kicker"><span class="dot"></span>Si querés el sistema clínico</p>
+  <h2>Se puede sumar sin perder el bot</h2>
+  <div class="vs">
+    <div class="ok"><h3>Conviven</h3><p class="r">Oclü + tu bot<small>Oclü para la historia clínica. El bot sigue con pacientes y turnos, y los turnos pueden entrar a la agenda de Oclü.</small></p></div>
+    <div class="bad"><h3>Reemplaza</h3><p class="r">Órbita completo<small>Su bot ocupa el número de WhatsApp. El tuyo se apaga y el nuevo arranca de cero.</small></p></div>
+  </div>
+</section>
+
+<section class="slide mid">
+  <p class="kicker"><span class="dot"></span>Nuestra propuesta</p>
+  <p class="big">Seguí con lo que <span>ya funciona</span></p>
+  <p class="after">Sumamos la agenda al bot que ya tenés y queda lista para el verano. El sistema clínico lo elegís después, sin apuro.</p>
+</section>
+
+</div>
+<div id="bar"></div><div id="num"></div>
+<div id="hint"><span class="key">→ para avanzar</span><span class="touch">Tocá para avanzar</span></div>
+<script>
+/* deck.js canónico (SHARP CRM/CURSO 2026/presentaciones) + deslizar en celular */
+const S=[...document.querySelectorAll('.slide')];let i=0;
+const bar=document.getElementById('bar'),num=document.getElementById('num'),hint=document.getElementById('hint');
+function go(n){
+  i=Math.max(0,Math.min(S.length-1,n));
+  S.forEach((s,k)=>s.classList.toggle('on',k===i));
+  bar.style.width=((i+1)/S.length*100)+'%';
+  num.textContent=(i+1)+'/'+S.length;
+  hint.style.opacity=i===0?1:0;
+}
+let z=1;try{z=parseFloat(localStorage.getItem('deck-zoom'))||1}catch(e){}
+function zoom(n,show){
+  z=Math.round(Math.max(.6,Math.min(2,n))*20)/20;
+  document.documentElement.style.setProperty('--z',z);
+  try{localStorage.setItem('deck-zoom',z)}catch(e){}
+  if(show){num.textContent=Math.round(z*100)+' %';clearTimeout(zoom.t);zoom.t=setTimeout(()=>go(i),1200)}
+}
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey){
+    if(['=','+'].includes(e.key)){e.preventDefault();zoom(z+.1,1)}
+    else if(['-','_'].includes(e.key)){e.preventDefault();zoom(z-.1,1)}
+    else if(e.key==='0'){e.preventDefault();zoom(1,1)}
+    return;
+  }
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();go(i+1)}
+  if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();go(i-1)}
+  if(e.key==='Home')go(0); if(e.key==='End')go(S.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(z-e.deltaY*.01,1)}},{passive:false});
+let tx=null,swiped=false;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;swiped=false},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50){swiped=true;go(dx<0?i+1:i-1)}tx=null},{passive:true});
+addEventListener('click',e=>{if(swiped){swiped=false;return}go(e.clientX<innerWidth*0.25?i-1:i+1)});
+zoom(z);go((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
